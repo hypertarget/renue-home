@@ -10,7 +10,10 @@
     "drafty-windows",
     "small-fixes",
     "red-flags",
-    "tip-deposit"
+    "tip-deposit",
+    "your-call",
+    "stat-hvac",
+    "stat-garage"
   ],
-  "gen": 86
+  "gen": 89
 }

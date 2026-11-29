@@ -858,5 +858,35 @@
     "caption": "rule of thumb worth saving. a reasonable deposit is normal. paying for the whole job before it starts is not. 🚩\n\ncompare quotes from local pros at renuehome.com and pay as the work gets done.",
     "alt": "Tip, never pay 100 percent up front.",
     "status": "pending"
+  },
+  {
+    "id": "your-call-86",
+    "bank_id": "your-call",
+    "layout": "realtalk",
+    "image_url": "https://renuehome.com/assets/social-posts/your-call-86.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/your-call-86-pin.png",
+    "caption": "no one knows your home like you do. you set the budget and the timeline, we just make it easy to compare local pros who can do the work.\n\nstart whenever you're ready at renuehome.com.",
+    "alt": "Your home, your budget, your timeline. We bring the local pros to you.",
+    "status": "pending"
+  },
+  {
+    "id": "stat-hvac-87",
+    "bank_id": "stat-hvac",
+    "layout": "stat",
+    "image_url": "https://renuehome.com/assets/social-posts/stat-hvac-87.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/stat-hvac-87-pin.png",
+    "caption": "about HALF of your home's energy bill goes to heating and cooling, per the EIA. which is exactly why a tune-up or a more efficient system can pay for itself.\n\ncompare free HVAC quotes near you at renuehome.com.\n\n#hvac #energysavings",
+    "alt": "About half of home energy use goes to heating and cooling.",
+    "status": "pending"
+  },
+  {
+    "id": "stat-garage-88",
+    "bank_id": "stat-garage",
+    "layout": "stat",
+    "image_url": "https://renuehome.com/assets/social-posts/stat-garage-88.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/stat-garage-88-pin.png",
+    "caption": "plot twist. the home upgrade with the best resale ROI in 2025 isn't a kitchen or a bath, it's a new garage door. 268%, per the Cost vs. Value Report.\n\nthinking about it? compare local quotes free at renuehome.com.\n\n#homevalue #curbappeal",
+    "alt": "268 percent return at resale on a new garage door, the top ROI project in 2025.",
+    "status": "pending"
   }
 ]
