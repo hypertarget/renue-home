@@ -888,5 +888,35 @@
     "caption": "plot twist. the home upgrade with the best resale ROI in 2025 isn't a kitchen or a bath, it's a new garage door. 268%, per the Cost vs. Value Report.\n\nthinking about it? compare local quotes free at renuehome.com.\n\n#homevalue #curbappeal",
     "alt": "268 percent return at resale on a new garage door, the top ROI project in 2025.",
     "status": "pending"
+  },
+  {
+    "id": "stat-roof-89",
+    "bank_id": "stat-roof",
+    "layout": "stat",
+    "image_url": "https://renuehome.com/assets/social-posts/stat-roof-89.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/stat-roof-89-pin.png",
+    "caption": "quick gut check. most asphalt shingle roofs last about 20 to 30 years. if yours is creeping up there, it's worth a look before the next storm.\n\ncompare free quotes from local roofers at renuehome.com.\n\n#roofing #homemaintenance",
+    "alt": "A typical asphalt shingle roof lasts about 20 to 30 years.",
+    "status": "pending"
+  },
+  {
+    "id": "no-pressure-90",
+    "bank_id": "no-pressure",
+    "layout": "realtalk",
+    "image_url": "https://renuehome.com/assets/social-posts/no-pressure-90.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/no-pressure-90-pin.png",
+    "caption": "we built renue home to be the opposite of the runaround. answer a few questions, get matched with local pros, compare free quotes. you're in control the whole way.\n\nrenuehome.com 🏡",
+    "alt": "No pressure, no pushy sales calls, just real quotes you can compare.",
+    "status": "pending"
+  },
+  {
+    "id": "which-room-first-91",
+    "bank_id": "which-room-first",
+    "layout": "question",
+    "image_url": "https://renuehome.com/assets/social-posts/which-room-first-91.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/which-room-first-91-pin.png",
+    "caption": "settle a debate for us 😅 you've got $10k to put into ONE part of your home. where's it going, kitchen, bath, windows, or roof?\n\ndrop your pick below. and if you're actually planning one, renuehome.com gets you free quotes from local pros.",
+    "alt": "You have 10 thousand dollars, which room gets it?",
+    "status": "pending"
   }
 ]

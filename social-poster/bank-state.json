@@ -13,7 +13,10 @@
     "tip-deposit",
     "your-call",
     "stat-hvac",
-    "stat-garage"
+    "stat-garage",
+    "stat-roof",
+    "no-pressure",
+    "which-room-first"
   ],
-  "gen": 89
+  "gen": 92
 }
