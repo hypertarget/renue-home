@@ -918,5 +918,35 @@
     "caption": "settle a debate for us 😅 you've got $10k to put into ONE part of your home. where's it going, kitchen, bath, windows, or roof?\n\ndrop your pick below. and if you're actually planning one, renuehome.com gets you free quotes from local pros.",
     "alt": "You have 10 thousand dollars, which room gets it?",
     "status": "pending"
+  },
+  {
+    "id": "tip-gutters-92",
+    "bank_id": "tip-gutters",
+    "layout": "note",
+    "image_url": "https://renuehome.com/assets/social-posts/tip-gutters-92.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/tip-gutters-92-pin.png",
+    "caption": "small chore, big payoff. clogged gutters send water where you don't want it, straight toward your foundation. knock it out before the next big storm. 🌧️\n\nneed a pro for the gutters or the damage they caused? renuehome.com",
+    "alt": "Tip, clean your gutters before the first big storm.",
+    "status": "pending"
+  },
+  {
+    "id": "contractor-checklist-93",
+    "bank_id": "contractor-checklist",
+    "layout": "checklist",
+    "image_url": "https://renuehome.com/assets/social-posts/contractor-checklist-93.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/contractor-checklist-93-pin.png",
+    "caption": "save this one 📌 four things to check before you hand anyone a deposit.\n\n✔ license + insurance\n✔ the quote in writing\n✔ a couple references\n✔ a real start and finish timeline\n\nthe pros in the renue home network are independent local companies, so you still vet them. this just helps. renuehome.com",
+    "alt": "Before you hire a contractor checklist.",
+    "status": "pending"
+  },
+  {
+    "id": "stat-windows-94",
+    "bank_id": "stat-windows",
+    "layout": "stat",
+    "image_url": "https://renuehome.com/assets/social-posts/stat-windows-94.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/stat-windows-94-pin.png",
+    "caption": "ok this one actually surprised me 👀 if you've still got the original single-pane windows, ENERGY STAR says new ones can shave around 13% off your energy bills.\n\ncurious what replacements run in your area? compare free quotes at renuehome.com, no obligation.\n\n#energysavings #homeimprovement",
+    "alt": "New ENERGY STAR windows can cut energy bills by about 13 percent vs single-pane. Source ENERGY STAR.",
+    "status": "pending"
   }
 ]

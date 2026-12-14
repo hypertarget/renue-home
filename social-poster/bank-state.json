@@ -16,7 +16,10 @@
     "stat-garage",
     "stat-roof",
     "no-pressure",
-    "which-room-first"
+    "which-room-first",
+    "tip-gutters",
+    "contractor-checklist",
+    "stat-windows"
   ],
-  "gen": 92
+  "gen": 95
 }
