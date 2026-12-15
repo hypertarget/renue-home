@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { onRequestPost, onRequestGet } from './functions/api/submit.js';
 
 // No live calls. Every upstream request is intercepted by a scoped mock.
-// The postback address below is a FIXTURE. Twyne's real conversion URL for a click
-// campaign comes from that campaign's setup in Twyne and is supplied as configuration.
-const TEMPLATE = 'https://htm.api.twyne.io/fixture/conversion?click={clickid}&amount={payout}&txid={leadid}';
+// The address below has the shape Twyne shows for a click campaign's HTTPS Postback URL.
+// The campaign number and token are FIXTURES. The real address is configuration, never code.
+const TEMPLATE = 'https://htm.api.twyne.io/lo/conversion?cid=000&clickid={clickid}&amount={amount}&subid={leadid}&token=FIXTURE';
 const LEAD_URL = 'https://htm.api.twyne.io/lead/submit';
 const MULTI = ['https://htm.api.twyne.io/multi/ping', 'https://htm.api.twyne.io/multi/post'];
 const GEO = 'https://api.zippopotam.us/us/20001';
@@ -58,7 +58,7 @@ test('sold tracked lead reports the click once, after the lead post, with click 
   const { result, order, postbacks } = await run(t, { env: on });
   assert.deepEqual(order, ['lead', 'postback']);
   assert.equal(postbacks.length, 1);
-  assert.equal(postbacks[0].url, 'https://htm.api.twyne.io/fixture/conversion?click=6348416&amount=42.5&txid=fixture-twyne-id');
+  assert.equal(postbacks[0].url, 'https://htm.api.twyne.io/lo/conversion?cid=000&clickid=6348416&amount=42.5&subid=fixture-twyne-id&token=FIXTURE');
   assert.equal(postbacks[0].method, 'GET');
   assert.equal(postbacks[0].redirect, 'manual');
   assert.equal(postbacks[0].hasBody, false);
@@ -77,14 +77,14 @@ test('turning it on changes nothing else in the answer', async t => {
 test('multi-buyer route: sold lead reports the final payout, never the ping price', async t => {
   const { result, order, postbacks } = await run(t, { multi: true, env: on });
   assert.deepEqual(order, ['ping', 'post', 'postback']);
-  assert.equal(postbacks[0].url, 'https://htm.api.twyne.io/fixture/conversion?click=6348416&amount=60&txid=fixture-ping');
+  assert.equal(postbacks[0].url, 'https://htm.api.twyne.io/lo/conversion?cid=000&clickid=6348416&amount=60&subid=fixture-ping&token=FIXTURE');
   assert.equal(result.outcome.value, 60);
   assert.deepEqual(result.clickPostback, { attempted: true, httpStatus: 200 });
 });
 
 test('clickid is preferred over externalid when both are present', async t => {
   const { postbacks } = await run(t, { env: on, input: { pageUrl: 'https://renuehome.com/bathroom?externalid=1111111&clickid=2222222' } });
-  assert.match(postbacks[0].url, /click=2222222&/);
+  assert.match(postbacks[0].url, /clickid=2222222&/);
 });
 
 for (const [name, options] of [
@@ -131,12 +131,15 @@ for (const [name, pageUrl] of [
 }
 
 for (const [name, template] of [
-  ['plain http', 'http://htm.api.twyne.io/fixture/conversion?click={clickid}'],
+  ['plain http', 'http://htm.api.twyne.io/lo/conversion?clickid={clickid}'],
+  ['Twyne payout macro pasted as-is', 'https://htm.api.twyne.io/lo/conversion?clickid={clickid}&amount={amount}&payout={payout}'],
+  ['Twyne subid macro pasted as-is', 'https://htm.api.twyne.io/lo/conversion?clickid={clickid}&subid={subid}'],
+  ['stray brace', 'https://htm.api.twyne.io/lo/conversion?clickid={clickid}&x=}'],
   ['another host', 'https://example.com/collect?click={clickid}'],
   ['look-alike suffix', 'https://nottwyne.io/c?click={clickid}'],
   ['look-alike prefix', 'https://twyne.io.example.com/c?click={clickid}'],
   ['credentials trick', 'https://htm.api.twyne.io@example.com/c?click={clickid}'],
-  ['no click token', 'https://htm.api.twyne.io/fixture/conversion?amount={payout}'],
+  ['no click token', 'https://htm.api.twyne.io/lo/conversion?amount={amount}'],
   ['not a URL', 'conversion {clickid}'],
 ]) {
   test('no postback when the configured address is not an https twyne.io URL with a click token: ' + name, async t => {
@@ -147,16 +150,14 @@ for (const [name, template] of [
   });
 }
 
-test('values are URL-encoded and unknown tokens are left alone', async t => {
-  const { postbacks } = await run(t, {
-    env: { TWYNE_CLICK_POSTBACK_URL: 'https://htm.api.twyne.io/fixture/conversion?click={clickid}&txid={leadid}&keep={other}' },
-    body: { ...accepted, leadid: 'a b&c=d' },
-  });
+test('values are URL-encoded and the payout parameter is never sent', async t => {
+  const { postbacks } = await run(t, { env: on, body: { ...accepted, leadid: 'a b&c=d' } });
   assert.equal(postbacks.length, 1);
   const u = new URL(postbacks[0].url);
-  assert.equal(u.searchParams.get('click'), '6348416');
-  assert.equal(u.searchParams.get('txid'), 'a b&c=d');
-  assert.equal(u.searchParams.get('keep'), '{other}');
+  assert.equal(u.searchParams.get('clickid'), '6348416');
+  assert.equal(u.searchParams.get('amount'), '42.5');
+  assert.equal(u.searchParams.get('subid'), 'a b&c=d');
+  assert.equal(u.searchParams.has('payout'), false);
 });
 
 for (const [name, postback, expected] of [
@@ -198,6 +199,7 @@ test('the answer carries no click ID, no address and no personal details about t
   const { result } = await run(t, { env: on });
   assert.deepEqual(Object.keys(result.clickPostback).sort(), ['attempted', 'httpStatus']);
   assert.equal(JSON.stringify(result.clickPostback).includes('6348416'), false);
+  assert.equal(JSON.stringify(result).includes('FIXTURE'), false);
 });
 
 test('status endpoint reports on or off and never echoes the address', async () => {
@@ -207,7 +209,8 @@ test('status endpoint reports on or off and never echoes the address', async () 
   assert.equal((await read({ TWYNE_CLICK_POSTBACK_URL: 'https://example.com/?c={clickid}' })).clickPostback, 'off');
   const live = await read(on);
   assert.equal(live.clickPostback, 'on');
-  assert.equal(JSON.stringify(live).includes('fixture/conversion'), false);
+  assert.equal(JSON.stringify(live).includes('lo/conversion'), false);
+  assert.equal(JSON.stringify(live).includes('FIXTURE'), false);
   assert.equal(live.bathroomRoute, 'ws554');
   assert.equal(live.testMode, false);
 });
