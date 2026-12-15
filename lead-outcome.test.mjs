@@ -428,3 +428,54 @@ test('read-only endpoint reports effective route without a lead submission', asy
   assert.equal((await (await onRequestGet()).json()).bathroomRoute, 'ws554');
   assert.equal((await (await onRequestGet({ env: { RNH_BATHROOM_ROUTE: 'multi556' } })).json()).bathroomRoute, 'multi556');
 });
+
+const linkUrl = q => 'https://renuehome.com/bathroom?' + q;
+test('Twyne link values reach 556 on both ping and post', async t => {
+  const { calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('subid1=142&subid2=111111111111111111&subid3=adset-9&externalid=AbC-123_x&utm_source=twyne&=') } });
+  assert.equal(calls.length, 2);
+  for (const { payload } of calls) {
+    assert.equal(payload.click.externalid, 'AbC-123_x');
+    assert.equal(payload.click.subid2, '111111111111111111');
+    assert.equal(payload.click.subid3, 'adset-9');
+    assert.equal(payload.click.subid1, 'twyne');
+    assert.match(payload.clickid, /^rh-/);
+  }
+});
+test('unreplaced macros are dropped but the click ID is kept', async t => {
+  const { calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('subid2=%7B%7Bad.id%7D%7D&subid3=%7Bsubid2_value%7D&externalid=777&utm_source=twyne') } });
+  for (const { payload } of calls) {
+    assert.equal(payload.click.externalid, '777');
+    assert.equal(payload.click.subid2, '');
+    assert.equal('subid3' in payload.click, false);
+  }
+});
+test('traffic without link values keeps gclid in subid2 and our own externalid', async t => {
+  const { calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('gclid=fixture-click') } });
+  for (const { payload } of calls) {
+    assert.equal(payload.click.subid2, 'fixture-click');
+    assert.match(payload.click.externalid, /^rh-/);
+    assert.equal(payload.click.externalid, payload.clickid);
+    assert.equal('subid3' in payload.click, false);
+  }
+});
+test('blank, oversized or control-character link values never block the lead', async t => {
+  const long = 'x'.repeat(201);
+  const { result, calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('externalid=' + long + '&subid2=%20%20&subid3=a%09b&gclid=fixture-click&utm_source=twyne') } });
+  assert.equal(calls.length, 2);
+  assert.equal(result.twyne.finalPostAccepted, true);
+  for (const { payload } of calls) {
+    assert.match(payload.click.externalid, /^rh-/);
+    assert.equal(payload.click.externalid, payload.clickid);
+    assert.equal(payload.click.subid2, 'fixture-click');
+    assert.equal('subid3' in payload.click, false);
+  }
+});
+test('a 200-character link value is passed through unchanged', async t => {
+  const edge = 'A'.repeat(200);
+  const { calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('externalid=' + edge + '&utm_source=twyne') } });
+  for (const { payload } of calls) assert.equal(payload.click.externalid, edge);
+});
+test('a link subid2 wins over gclid when a visit carries both', async t => {
+  const { calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('subid2=AD-1&gclid=fixture-click&externalid=777&utm_source=twyne') } });
+  for (const { payload } of calls) assert.equal(payload.click.subid2, 'AD-1');
+});
