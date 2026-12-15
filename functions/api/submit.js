@@ -23,7 +23,11 @@
 //   TWYNE_CLICK_POSTBACK_URL  optional. Twyne's conversion URL for a publisher tracking link
 //                      (a Twyne click campaign that redirects here with its click ID). When set, a
 //                      sold, non-test lead that arrived with a numeric click ID is reported once.
-//                      Tokens: {clickid} {payout} {leadid}. Must be https on twyne.io. Unset = off.
+//                      Take it from the click campaign's Conversion Tracking box in Twyne (HTTPS
+//                      Postback URL). Tokens filled here: {clickid} {amount} {leadid}. Use
+//                      amount={amount} for the sale value. Leave Twyne's payout parameter out: it
+//                      overrides the campaign payout. Any other {token} left in the address turns the
+//                      call off. Must be https on twyne.io. It carries a token, so store it as a secret.
 
 // ---- Twyne campaign map -------------------------------------------------------
 const TWYNE = {
@@ -212,7 +216,9 @@ function twyneClickId(pageUrl) {
 }
 function clickPostbackUrl(template, values) {
   if (typeof template !== "string" || !template.includes("{clickid}")) return "";
-  const filled = template.trim().replace(/\{(clickid|payout|leadid)\}/g, (_, key) => encodeURIComponent(values[key] ?? ""));
+  const filled = template.trim().replace(/\{(clickid|amount|leadid)\}/g, (_, key) => encodeURIComponent(values[key] ?? ""));
+  // Fail closed on anything left unfilled, e.g. Twyne's own {payout} or {subid} macros pasted as-is.
+  if (/[{}]/.test(filled)) return "";
   try {
     const url = new URL(filled);
     if (url.protocol !== "https:" || !/(^|\.)twyne\.io$/.test(url.hostname)) return "";
@@ -225,7 +231,7 @@ async function reportTwyneClick(record, outcome, env) {
   if (outcome?.conversion_eligible !== true) return { attempted: false, reason: "not-sold" };
   const clickid = twyneClickId(record.pageUrl);
   if (!clickid) return { attempted: false, reason: "no-click-id" };
-  const url = clickPostbackUrl(template, { clickid, payout: String(outcome.value), leadid: outcome.transaction_id });
+  const url = clickPostbackUrl(template, { clickid, amount: String(outcome.value), leadid: outcome.transaction_id });
   if (!url) return { attempted: false, reason: "bad-template" };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLICK_POSTBACK_TIMEOUT_MS);
