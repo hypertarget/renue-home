@@ -479,3 +479,56 @@ test('a link subid2 wins over gclid when a visit carries both', async t => {
   const { calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('subid2=AD-1&gclid=fixture-click&externalid=777&utm_source=twyne') } });
   for (const { payload } of calls) assert.equal(payload.click.subid2, 'AD-1');
 });
+test('campaign parameters reach 556 under their own names on ping and post', async t => {
+  const fbclid = 'IwY2xjawFixture_' + 'aB3-'.repeat(60);
+  const { calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('subid1=142&subid2=111&subid3=222&externalid=7777777&utm_source=facebook&utm_medium=paid&utm_campaign=Bath%20Dec&utm_content=video-1&utm_term=&fbclid=' + fbclid + '&=') } });
+  assert.equal(calls.length, 2);
+  for (const { payload } of calls) {
+    assert.equal(payload.utm_source, 'facebook'); assert.equal(payload.utm_medium, 'paid');
+    assert.equal(payload.utm_campaign, 'Bath Dec'); assert.equal(payload.utm_content, 'video-1');
+    assert.equal('utm_term' in payload, false);
+    assert.equal(payload.fbclid, fbclid);
+    assert.equal(payload.click.externalid, '7777777');
+    assert.equal(payload.click.subid1, 'facebook-cpc');
+  }
+});
+test('a tracked link without fbclid is labelled facebook-paid and drops unreplaced macros', async t => {
+  const { calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('externalid=7777777&utm_source=facebook&utm_medium=paid&utm_campaign=%7B%7Bcampaign.name%7D%7D&fbclid=') } });
+  for (const { payload } of calls) {
+    assert.equal(payload.click.subid1, 'facebook-paid');
+    assert.equal('utm_campaign' in payload, false); assert.equal('fbclid' in payload, false);
+  }
+});
+test('campaign parameters cannot overwrite required Twyne IDs', async t => {
+  const { calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('pid=1&sid=1&cid=1&clickid=8888888&utm_source=facebook') } });
+  for (const { payload } of calls) {
+    assert.equal(payload.pid, '140'); assert.equal(payload.sid, '312'); assert.equal(payload.cid, '556');
+    assert.match(payload.clickid, /^rh-/);
+  }
+});
+const BASE_ROOT_KEYS = ['pid', 'sid', 'publisherid', 'sourceid', 'cid', 'clickid', 'consumer', 'customquestions', 'click'];
+test('a visit with no campaign parameters sends no extra root keys', async t => {
+  const { calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('gclid=fixture-click&angle=tub') } });
+  assert.deepEqual(Object.keys(calls[0].payload).sort(), [...BASE_ROOT_KEYS].sort());
+  assert.deepEqual(Object.keys(calls[1].payload).sort(), [...BASE_ROOT_KEYS, 'pingid', 'bids'].sort());
+});
+test('only the six named campaign parameters are forwarded, on any traffic source', async t => {
+  const { calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('gclid=fixture-click&utm_source=youtube&utm_medium=paid_video&utm_id=9&ref=x&consumer=x&click=x&istest=true') } });
+  for (const { payload } of calls) {
+    assert.equal(payload.utm_source, 'youtube'); assert.equal(payload.utm_medium, 'paid_video');
+    assert.equal('utm_id' in payload, false); assert.equal('ref' in payload, false);
+    assert.equal(payload.istest, undefined);
+    assert.equal(typeof payload.consumer, 'object'); assert.equal(typeof payload.click, 'object');
+    assert.equal(payload.click.subid1, 'youtube-paid-video');
+  }
+});
+test('campaign values over 1,000 characters are dropped and never block the lead', async t => {
+  const ok = 'f'.repeat(1000), tooLong = 'f'.repeat(1001);
+  const { result, calls } = await multiSubmit(t, { input: { pageUrl: linkUrl('utm_source=facebook&utm_campaign=' + tooLong + '&fbclid=' + ok) } });
+  assert.equal(calls.length, 2);
+  assert.equal(result.twyne.finalPostAccepted, true);
+  for (const { payload } of calls) {
+    assert.equal(payload.fbclid, ok);
+    assert.equal('utm_campaign' in payload, false);
+  }
+});
