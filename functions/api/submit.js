@@ -350,6 +350,8 @@ async function submitBathroomMulti(lead, record, camp, opt) {
     // pid/sid are required by the live API; long spellings retained from the FPI.
     pid: TWYNE.multi.pid, sid: TWYNE.multi.sid,
     publisherid: TWYNE.multi.pid, sourceid: TWYNE.multi.sid, cid: camp.cid, clickid: requestId,
+    // Campaign parameters under their own names. Root level: Twyne ignores extra root keys.
+    ...link.campaign,
     consumer: {
       first: record.first, last: record.last, email: record.email, phone: record.phone,
       address1: record.address, city: record.city, state: record.state, zip: record.zip,
@@ -411,13 +413,19 @@ async function submitBathroomMulti(lead, record, camp, opt) {
 
 // Values a Twyne tracking link puts on the landing URL (externalid = the Twyne click ID).
 // Passed through verbatim. Blank, oversized or unreplaced-macro values such as {{ad.id}} count as missing.
+const CAMPAIGN_PARAMS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid"];
 function linkParams(pageUrl) {
-  const out = { externalid: "", subid2: "", subid3: "" };
+  const out = { externalid: "", subid2: "", subid3: "", campaign: {} };
   try {
     const q = new URL(pageUrl).searchParams;
-    for (const key of Object.keys(out)) {
+    const read = (key, max) => {
       const value = (q.get(key) || "").trim();
-      if (value.length <= 200 && !/[{}<>\u0000-\u001f]/.test(value)) out[key] = value;
+      return value.length <= max && !/[{}<>\u0000-\u001f]/.test(value) ? value : "";
+    };
+    for (const key of ["externalid", "subid2", "subid3"]) out[key] = read(key, 200);
+    for (const key of CAMPAIGN_PARAMS) {
+      const value = read(key, 1000); // fbclid can be long
+      if (value) out.campaign[key] = value;
     }
   } catch (_) {}
   return out;
