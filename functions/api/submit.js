@@ -20,6 +20,14 @@
 //   RNH_BATHROOM_ROUTE unset or "ws554" preserves the direct route; "multi556" opts
 //                      bathroom only into the verified multi-buyer configuration.
 //                      Never enable on production until buyer mapping/consent and final payout are verified.
+//   TWYNE_CLICK_POSTBACK_URL  optional. Twyne's conversion URL for a publisher tracking link
+//                      (a Twyne click campaign that redirects here with its click ID). When set, a
+//                      sold, non-test lead that arrived with a numeric click ID is reported once.
+//                      Take it from the click campaign's Conversion Tracking box in Twyne (HTTPS
+//                      Postback URL). Tokens filled here: {clickid} {amount} {leadid}. Use
+//                      amount={amount} for the sale value. Leave Twyne's payout parameter out: it
+//                      overrides the campaign payout. Any other {token} left in the address turns the
+//                      call off. Must be https on twyne.io. It carries a token, so store it as a secret.
 
 // ---- Twyne campaign map -------------------------------------------------------
 const TWYNE = {
@@ -145,6 +153,8 @@ export async function onRequestPost({ request, env }) {
 
   twyne.isTest = isTest || twyne.isTest === true || isTestResponse(twyne);
   const outcome = classifyOutcome(twyne);
+  // Credit the publisher's tracking-link click for a sold lead. Never changes the outcome above.
+  const clickPostback = await reportTwyneClick(record, outcome, env);
 
   const callNumber = (env && env.CALL_NUMBER) || "";
   return json({
@@ -154,6 +164,7 @@ export async function onRequestPost({ request, env }) {
     transaction_id: outcome.transaction_id,
     outcome,
     twyne,
+    clickPostback,
   });
 }
 
@@ -184,6 +195,55 @@ function classifyOutcome(twyne) {
   const finalDelivery = twyne.kind !== "multi556" || twyne.finalPostAccepted === true;
   const conversion_eligible = finalDelivery && status === "accepted" && Number.isFinite(payout) && payout > 0 && transaction_id !== "";
   return { status, test, conversion_eligible, value: conversion_eligible ? payout : null, transaction_id };
+}
+
+// ---- Twyne click-campaign conversion ----------------------------------------------
+// A paid-media partner's tracking link is a Twyne click campaign. Twyne redirects the visitor
+// here with that click's ID (externalid=<digits>, or clickid=<digits>) and credits the click
+// only when the advertiser reports the conversion. The lead itself is posted under this site's
+// own publisher, so without this call the partner's campaign shows clicks and no conversions.
+// Reported once, server side, for a sold lead only. No retry: a retry could double count.
+const CLICK_POSTBACK_TIMEOUT_MS = 4000;
+function twyneClickId(pageUrl) {
+  try {
+    const q = new URL(pageUrl).searchParams;
+    for (const key of ["clickid", "externalid"]) {
+      const value = (q.get(key) || "").trim();
+      if (/^\d{4,15}$/.test(value)) return value;
+    }
+  } catch (_) {}
+  return "";
+}
+function clickPostbackUrl(template, values) {
+  if (typeof template !== "string" || !template.includes("{clickid}")) return "";
+  const filled = template.trim().replace(/\{(clickid|amount|leadid)\}/g, (_, key) => encodeURIComponent(values[key] ?? ""));
+  // Fail closed on anything left unfilled, e.g. Twyne's own {payout} or {subid} macros pasted as-is.
+  if (/[{}]/.test(filled)) return "";
+  try {
+    const url = new URL(filled);
+    if (url.protocol !== "https:" || !/(^|\.)twyne\.io$/.test(url.hostname)) return "";
+    return url.toString();
+  } catch (_) { return ""; }
+}
+async function reportTwyneClick(record, outcome, env) {
+  const template = env?.TWYNE_CLICK_POSTBACK_URL;
+  if (!template) return { attempted: false, reason: "not-configured" };
+  if (outcome?.conversion_eligible !== true) return { attempted: false, reason: "not-sold" };
+  const clickid = twyneClickId(record.pageUrl);
+  if (!clickid) return { attempted: false, reason: "no-click-id" };
+  const url = clickPostbackUrl(template, { clickid, amount: String(outcome.value), leadid: outcome.transaction_id });
+  if (!url) return { attempted: false, reason: "bad-template" };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CLICK_POSTBACK_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { method: "GET", signal: controller.signal, redirect: "manual" });
+    try { await response.body?.cancel(); } catch (_) {}
+    return { attempted: true, httpStatus: response.status };
+  } catch (_) {
+    return { attempted: true, error: controller.signal.aborted ? "timeout" : "unavailable" };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // Derive subid1 for direct and multi-buyer routes so results break out by source.
@@ -510,7 +570,9 @@ export async function onRequestGet({ env } = {}) {
   const route = env?.RNH_BATHROOM_ROUTE || "ws554";
   return json({ ok: true, service: "renue-home lead endpoint", method: "POST",
     bathroomRoute: ["ws554", "multi556"].includes(route) ? route : "unavailable",
-    testMode: env?.TWYNE_TEST === "true" });
+    testMode: env?.TWYNE_TEST === "true",
+    // Whether the publisher click postback is switched on here. Never echoes the URL.
+    clickPostback: clickPostbackUrl(env?.TWYNE_CLICK_POSTBACK_URL, { clickid: "0000" }) ? "on" : "off" });
 }
 
 function json(obj, status = 200) {
