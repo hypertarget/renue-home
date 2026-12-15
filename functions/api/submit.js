@@ -342,20 +342,24 @@ async function submitBathroomMulti(lead, record, camp, opt) {
   // is enforced and any alternate buyer's CA acceptance has been confirmed.
   if (record.state === "CA") return blocked("area-unavailable");
 
-  const externalid = "rh-" + crypto.randomUUID();
+  const requestId = "rh-" + crypto.randomUUID();
   let gclid = "";
   try { gclid = new URL(record.pageUrl).searchParams.get("gclid") || ""; } catch (_) {}
+  const link = linkParams(record.pageUrl);
   const payload = {
     // pid/sid are required by the live API; long spellings retained from the FPI.
     pid: TWYNE.multi.pid, sid: TWYNE.multi.sid,
-    publisherid: TWYNE.multi.pid, sourceid: TWYNE.multi.sid, cid: camp.cid, clickid: externalid,
+    publisherid: TWYNE.multi.pid, sourceid: TWYNE.multi.sid, cid: camp.cid, clickid: requestId,
     consumer: {
       first: record.first, last: record.last, email: record.email, phone: record.phone,
       address1: record.address, city: record.city, state: record.state, zip: record.zip,
     },
     customquestions: { cq1: credit, cq2: lead.owner, cq3: lead.project, cq4: camp.category },
     click: {
-      useragent: opt.ua, ip: opt.ip, subid1: opt.subid1, subid2: gclid, externalid,
+      useragent: opt.ua, ip: opt.ip, subid1: opt.subid1,
+      // Twyne tracking-link values win; without them subid2 stays gclid and externalid stays ours.
+      subid2: link.subid2 || gclid, ...(link.subid3 ? { subid3: link.subid3 } : {}),
+      externalid: link.externalid || requestId,
       trustedform: record.trustedFormCertUrl, leadid: record.jornayaLeadiD,
       domain_url: record.pageUrl || "https://renuehome.com", devicetype: deviceType(opt.ua), os: osCode(opt.ua),
     },
@@ -403,6 +407,20 @@ async function submitBathroomMulti(lead, record, camp, opt) {
     leadid: responseId, finalPostAccepted,
     body: { publisher_payout: Number.isFinite(payoutNumber) ? payoutNumber : null },
   };
+}
+
+// Values a Twyne tracking link puts on the landing URL (externalid = the Twyne click ID).
+// Passed through verbatim. Blank, oversized or unreplaced-macro values such as {{ad.id}} count as missing.
+function linkParams(pageUrl) {
+  const out = { externalid: "", subid2: "", subid3: "" };
+  try {
+    const q = new URL(pageUrl).searchParams;
+    for (const key of Object.keys(out)) {
+      const value = (q.get(key) || "").trim();
+      if (value.length <= 200 && !/[{}<>\u0000-\u001f]/.test(value)) out[key] = value;
+    }
+  } catch (_) {}
+  return out;
 }
 
 async function multiCall(url, payload) {
