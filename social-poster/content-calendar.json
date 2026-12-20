@@ -948,5 +948,35 @@
     "caption": "ok this one actually surprised me 👀 if you've still got the original single-pane windows, ENERGY STAR says new ones can shave around 13% off your energy bills.\n\ncurious what replacements run in your area? compare free quotes at renuehome.com, no obligation.\n\n#energysavings #homeimprovement",
     "alt": "New ENERGY STAR windows can cut energy bills by about 13 percent vs single-pane. Source ENERGY STAR.",
     "status": "pending"
+  },
+  {
+    "id": "quote-checklist-95",
+    "bank_id": "quote-checklist",
+    "layout": "checklist",
+    "image_url": "https://renuehome.com/assets/social-posts/quote-checklist-95.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/quote-checklist-95-pin.png",
+    "caption": "a real quote is more than a number. before you compare, make sure each one spells out 👇\n\n✔ the full scope of work\n✔ materials and labor\n✔ a start date\n✔ payment terms\n\ncompare apples to apples at renuehome.com.",
+    "alt": "What a real quote includes checklist.",
+    "status": "pending"
+  },
+  {
+    "id": "spring-refresh-96",
+    "bank_id": "spring-refresh",
+    "layout": "marker",
+    "image_url": "https://renuehome.com/assets/social-posts/spring-refresh-96.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/spring-refresh-96-pin.png",
+    "caption": "new season, good excuse 🌱 whether it's paint, a new bathroom, or finally redoing the floors, spring is a great time to start.\n\ncompare free quotes from local pros at renuehome.com.",
+    "alt": "Spring is for fresh starts at home.",
+    "status": "pending"
+  },
+  {
+    "id": "summer-projects-97",
+    "bank_id": "summer-projects",
+    "layout": "marker",
+    "image_url": "https://renuehome.com/assets/social-posts/summer-projects-97.png",
+    "pin_image_url": "https://renuehome.com/assets/social-posts/summer-projects-97-pin.png",
+    "caption": "long days, dry weather, this is the season stuff actually gets done ☀️ whatever's on your list (finally fixing that roof?), start by comparing free quotes from local pros.\n\nrenuehome.com",
+    "alt": "Summer is when home projects actually happen.",
+    "status": "pending"
   }
 ]
